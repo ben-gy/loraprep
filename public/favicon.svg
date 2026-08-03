@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Loraprep">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1226" />
+      <stop offset="1" stop-color="#0d0b12" />
+    </linearGradient>
+    <linearGradient id="pick" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c0a5ff" />
+      <stop offset="1" stop-color="#7040d8" />
+    </linearGradient>
+  </defs>
+
+  <rect width="64" height="64" rx="14" fill="url(#tile)" />
+
+  <!-- Three stacked frames: the burst. The back two are dimmed, the front one is the keeper. -->
+  <rect x="12" y="12" width="30" height="24" rx="3" fill="none" stroke="#4a3f66" stroke-width="2" />
+  <rect x="16.5" y="16.5" width="30" height="24" rx="3" fill="none" stroke="#6a5a90" stroke-width="2" />
+  <rect x="21" y="21" width="30" height="24" rx="3" fill="#181226" stroke="url(#pick)" stroke-width="2.5" />
+
+  <!-- A horizon and a sun inside the kept frame, so it reads as a photograph rather than a box. -->
+  <path d="M21 38.5 L29.5 30.5 L34.5 35 L41 29 L51 38.5" fill="none" stroke="url(#pick)"
+        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="41.5" cy="26" r="3" fill="#c0a5ff" />
+
+  <!-- The tick: this is the one that was chosen. -->
+  <circle cx="47" cy="47" r="10" fill="#7040d8" />
+  <path d="M42.5 47.2 L45.7 50.4 L51.6 43.8" fill="none" stroke="#ffffff" stroke-width="2.6"
+        stroke-linecap="round" stroke-linejoin="round" />
+</svg>

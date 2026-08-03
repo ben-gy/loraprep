@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+coverage
+.vscode
+.idea
+.env
+.env.local
+.claude/
+dev-dist
+
+# 36 MB of onnxruntime-web's own build output, copied from node_modules by
+# scripts/copy-ort.mjs on every build. Reproducible in a second; not ours to vendor.
+public/ort/

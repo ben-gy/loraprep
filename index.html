@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#0d0b12" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com https://feedback.benrichardson.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob: data: https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co https://cdn-lfs-eu-1.huggingface.co https://cloudflareinsights.com https://feedback.benrichardson.dev; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
+    />
+    <meta
+      name="description"
+      content="Turn a folder of photos into a clean, deduplicated LoRA training set — burst frames grouped, blurred shots found, kohya and Hugging Face layouts exported. Entirely in your browser."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:title" content="Loraprep" />
+    <meta
+      property="og:description"
+      content="Turn a folder of photos into a clean, deduplicated LoRA training set — entirely in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://loraprep.benrichardson.dev/" />
+    <meta property="og:image" content="https://loraprep.benrichardson.dev/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Loraprep" />
+    <meta
+      name="twitter:description"
+      content="Turn a folder of photos into a clean, deduplicated LoRA training set — entirely in your browser."
+    />
+    <meta name="twitter:image" content="https://loraprep.benrichardson.dev/og.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Loraprep" />
+    <title>Loraprep — remove duplicate images from a LoRA training set, in your browser</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Loraprep",
+        "description": "Turn a folder of photos into a clean, deduplicated LoRA training set — entirely in your browser.",
+        "url": "https://loraprep.benrichardson.dev/",
+        "image": "https://loraprep.benrichardson.dev/og.png",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web browser",
+        "browserRequirements": "Requires JavaScript",
+        "author": { "@type": "Person", "name": "Ben Richardson", "url": "https://benrichardson.dev" },
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+    <script
+      defer
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "ba2bab2193ba42c1bea3d6714fcd0e28"}'
+    ></script>
+    <script defer src="https://feedback.benrichardson.dev/w.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="site-header">
+        <div class="brand">
+          <img class="brand-mark" src="/favicon.svg" alt="" width="34" height="34" />
+          <div>
+            <h1>Loraprep</h1>
+            <p class="brand-tagline">Clean the set before you train on it.</p>
+          </div>
+        </div>
+        <nav class="site-nav" aria-label="About this tool">
+          <button type="button" class="nav-btn" data-modal="how">How it works</button>
+          <button type="button" class="nav-btn" data-modal="privacy">Privacy</button>
+          <button type="button" class="nav-btn" data-modal="limits">Limits</button>
+          <button type="button" class="nav-btn" data-modal="about">About</button>
+          <button type="button" class="nav-btn" id="theme-toggle" aria-label="Switch to light theme">
+            Theme
+          </button>
+          <button type="button" class="nav-btn" id="log-toggle" aria-expanded="false">Log</button>
+        </nav>
+      </header>
+
+      <main class="main-content">
+        <section class="hero" aria-labelledby="hero-title">
+          <h2 id="hero-title">Half of a training set is usually the same photo four times.</h2>
+          <p>
+            Drop a folder of images. Loraprep finds the burst frames that are near-identical, picks
+            the sharpest one from each group, and hands back a training set laid out for
+            <strong>kohya_ss</strong> and <strong>Hugging Face</strong> — plus a report naming every
+            image it set aside and why. Nothing is uploaded and nothing on your disk is touched.
+          </p>
+          <ul class="capability-strip" id="capability-strip"></ul>
+        </section>
+
+        <button type="button" class="trust-banner" data-modal="privacy">
+          <strong>Your photographs never leave this tab.</strong>
+          Faces, client work and unreleased product shots are exactly what goes into a LoRA set, and
+          exactly what you cannot hand to a web service. The only request Loraprep makes at runtime
+          is one anonymous download of a public vision model — listed in the event log the moment it
+          happens. <em>Read the full privacy model &rarr;</em>
+        </button>
+
+        <section class="panel" id="input-panel" aria-labelledby="step-input">
+          <h2 id="step-input"><span class="step-num">1</span> Choose your images</h2>
+          <section id="dropzone" class="dropzone" aria-label="Choose images to prepare">
+            <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3 7a2 2 0 012-2h3.5l1.5-2h4l1.5 2H19a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+            <p class="dz-title">Drag a folder of photos here</p>
+            <p class="dz-sub">
+              …or a <code>.zip</code> of them. JPEG, PNG, WebP, GIF, BMP and AVIF. Nothing is
+              uploaded.
+            </p>
+            <div class="dz-actions">
+              <button type="button" class="btn" id="pick-folder" hidden>Choose a folder</button>
+              <button type="button" class="btn" id="pick-files">Choose images</button>
+              <button type="button" class="pill" id="try-sample">Try a sample</button>
+            </div>
+            <input type="file" id="file-input" hidden multiple accept="image/*,.zip" />
+            <input type="file" id="dir-input" hidden multiple webkitdirectory />
+          </section>
+          <p id="file-summary" class="summary panel-note" hidden></p>
+        </section>
+
+        <section class="panel" id="preflight-panel" aria-labelledby="step-preflight" hidden>
+          <h2 id="step-preflight"><span class="step-num">2</span> Before it runs</h2>
+          <div id="preflight-facts"></div>
+
+          <div class="settings">
+            <p class="field-note" style="grid-column: 1 / -1">
+              <strong>Step one always runs:</strong> a
+              <button type="button" class="glossary-link" data-term="dhash">perceptual fingerprint</button>
+              of every image, which finds re-saved, re-compressed and resized copies. No download,
+              no model. <span id="hash-note"></span>
+            </p>
+            <label class="checkbox">
+              <input type="checkbox" id="opt-embed" checked />
+              <span>
+                Also look at what is <em>in</em> the pictures
+                <span class="field-note" id="embed-note"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="run-start">Analyse the images</button>
+            <button type="button" class="btn" id="run-back">Choose different images</button>
+          </div>
+        </section>
+
+        <section class="panel" id="progress-panel" aria-labelledby="step-progress" hidden>
+          <h2 id="step-progress"><span class="step-num">3</span> Working</h2>
+          <div class="progress-track">
+            <div class="progress-bar" id="progress-bar"></div>
+          </div>
+          <p class="progress-meta" id="progress-meta" role="status"></p>
+          <p class="panel-note" id="progress-note">
+            Keep this tab in front. A backgrounded tab is throttled, and a phone may discard the page
+            entirely.
+          </p>
+          <div class="actions-row">
+            <button type="button" class="btn btn-danger" id="run-cancel">Cancel</button>
+          </div>
+        </section>
+
+        <section class="panel" id="review-panel" aria-labelledby="step-review" hidden>
+          <h2 id="step-review"><span class="step-num">4</span> What it found</h2>
+          <div class="headline" id="headline"></div>
+          <dl class="stats" id="stats"></dl>
+
+          <div class="callout" id="review-explainer">
+            <strong>Nothing has been deleted and nothing will be.</strong> Loraprep only decides what
+            goes into the export; every original is untouched on your disk, and every image you gave
+            it appears in <code>dedup-report.csv</code> with a reason. Click any image below to keep
+            it instead.
+          </div>
+
+          <h3 class="section-head">Same picture, saved twice</h3>
+          <p class="panel-note">
+            Matched on the
+            <button type="button" class="glossary-link" data-term="dhash">perceptual fingerprint</button>,
+            which is the only signal here allowed to set an image aside on its own. It catches
+            re-saves, re-compressions and resizes. It cannot see a mirror flip or a rotation.
+          </p>
+
+          <div class="sliders">
+            <label>
+              <span class="slider-label">
+                Group frames whose fingerprints differ by at most <output id="out-hamming">5</output>
+                <button type="button" class="glossary-link" data-term="hamming">bits</button>
+              </span>
+              <input type="range" id="sl-hamming" min="0" max="16" step="1" value="5" />
+              <span class="field-note" id="note-hamming"></span>
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" id="opt-flat" />
+              <span>
+                Also set aside flat, screenshot-like frames
+                <span class="field-note"
+                  >A heuristic, off by default — a studio shot on seamless white looks flat too.</span
+                >
+              </span>
+            </label>
+          </div>
+
+          <div class="review-toolbar">
+            <span id="review-summary"></span>
+            <span class="spacer"></span>
+            <div class="seg" role="group" aria-label="Filter the grid">
+              <button type="button" class="seg-btn is-on" data-filter="groups">Groups</button>
+              <button type="button" class="seg-btn" data-filter="dropped">Set aside</button>
+              <button type="button" class="seg-btn" data-filter="all">Everything</button>
+            </div>
+          </div>
+
+          <div id="group-list" class="group-list"></div>
+
+          <section id="similar-section" hidden>
+            <h3 class="section-head">Looks alike — for you to decide</h3>
+            <div class="callout is-warn">
+              <strong>Nothing below is set aside automatically, and it never will be.</strong>
+              These are the pairs the vision model thinks look most alike, strongest first. It is a
+              way to go through a folder quickly, not a duplicate detector — measured on the standard
+              LoRA reference sets, two genuinely different photographs of one subject reach 0.99
+              similarity while a real duplicate that has been mirrored or turned greyscale scores
+              0.86. The two overlap, so no cutoff can separate them.
+              <button type="button" class="glossary-link" data-modal="limits">The numbers</button>.
+              Click an image to set it aside; click it again to bring it back.
+            </div>
+
+            <div class="sliders">
+              <label>
+                <span class="slider-label">
+                  Show pairs above
+                  <button type="button" class="glossary-link" data-term="cosine">cosine</button>
+                  <output id="out-cosine">0.950</output>
+                </span>
+                <input type="range" id="sl-cosine" min="0.70" max="1.00" step="0.005" value="0.95" />
+                <span class="field-note" id="note-cosine"></span>
+              </label>
+            </div>
+
+            <p class="panel-note" id="similar-summary"></p>
+            <div id="similar-list" class="similar-list"></div>
+          </section>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="go-export">Continue to the export</button>
+            <button type="button" class="btn" id="start-over">Start over</button>
+          </div>
+        </section>
+
+        <section class="panel" id="export-panel" aria-labelledby="step-export" hidden>
+          <h2 id="step-export"><span class="step-num">5</span> Your training set</h2>
+
+          <div class="settings">
+            <label>
+              <span
+                ><button type="button" class="glossary-link" data-term="trigger-word">Trigger word</button>
+                or concept</span
+              >
+              <input type="text" id="opt-concept" value="mysubject" spellcheck="false" />
+              <span class="field-note">Goes in the folder name. Letters, numbers and underscores.</span>
+            </label>
+            <label>
+              <span><button type="button" class="glossary-link" data-term="repeats">Repeats</button></span>
+              <input type="number" id="opt-repeats" value="10" min="1" max="9999" />
+              <span class="field-note">The number before the underscore in the folder name.</span>
+            </label>
+            <label>
+              <span>Caption for every image</span>
+              <input type="text" id="opt-caption" value="" placeholder="a photo of mysubject" />
+              <span class="field-note"
+                >Written to one <code>.txt</code> per image. Edit them afterwards — one caption for a
+                whole set is right for a single subject and wrong for a style.</span
+              >
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" id="opt-emb-file" checked />
+              <span>
+                Include <code>embeddings.f32</code>
+                <span class="field-note"
+                  >The raw vectors, so you can re-cluster later without embedding everything
+                  again.</span
+                >
+              </span>
+            </label>
+          </div>
+
+          <div class="tree-preview" id="tree-preview" aria-label="What the archive will contain"></div>
+
+          <div id="export-state"></div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-primary" id="dl-zip">Download the training set</button>
+            <button type="button" class="btn" id="dl-report">Just dedup-report.csv</button>
+            <button type="button" class="btn" id="share-zip" hidden>Share</button>
+            <button type="button" class="btn" id="back-review">Back to the review</button>
+          </div>
+
+          <div class="callout is-warn" style="margin-top: 1rem">
+            <strong>Look at the groups before you train.</strong> A near-duplicate detector working
+            on brightness patterns and a small vision model will sometimes group two photographs that
+            you would not have. It cannot see a mirror flip or a 90° rotation at all.
+            <button type="button" class="glossary-link" data-modal="limits">Every limit</button>.
+          </div>
+        </section>
+
+        <div id="error" class="error-box" hidden role="alert">
+          <p id="error-text"></p>
+          <button type="button" class="btn" id="retry">Try again</button>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          Built by
+          <a href="https://benrichardson.dev/" target="_blank" rel="noopener">benrichardson.dev</a>
+          ·
+          <a href="https://lab.benrichardson.dev" target="_blank" rel="noopener">more tools &amp; sites</a>
+        </div>
+      </footer>
+    </div>
+
+    <aside id="drawer" class="drawer" hidden aria-label="Event log">
+      <div class="drawer-head">
+        <h2>Event log</h2>
+        <div class="drawer-head-actions">
+          <button type="button" class="icon-btn" id="log-copy" title="Copy the log">Copy</button>
+          <button type="button" class="icon-btn" id="log-close" aria-label="Close the event log">×</button>
+        </div>
+      </div>
+      <ol class="drawer-list" id="drawer-list" aria-live="polite"></ol>
+    </aside>
+
+    <div id="modal-host" class="modal-host" hidden>
+      <div class="modal-backdrop" data-close></div>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head">
+          <h2 id="modal-title"></h2>
+          <button type="button" class="icon-btn" id="modal-close" aria-label="Close">×</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+    <div id="tooltip" class="tooltip" hidden></div>
+
+    <template id="tpl-how">
+      <h3>1 · Nothing is uploaded, and the page header says so</h3>
+      <p>
+        Your images are opened with the browser's own file API and read inside this tab. There is no
+        endpoint in this application that receives them. The Content-Security-Policy in the page
+        header names every origin this page is allowed to talk to — open DevTools and read it.
+      </p>
+      <h3>2 · Every image is reduced to a 256×256 grid, once</h3>
+      <p>
+        Each photograph is decoded straight down to a fixed square working grid — a 12-megapixel
+        photo never exists as a 48 MB bitmap — and every measurement comes off that one grid. The
+        reduction from there is done in our own code rather than by the browser's resizer, because
+        the browser's choice of filter genuinely changes the answer: the same image at
+        <code>resizeQuality: 'low'</code> versus <code>'high'</code> produces fingerprints 21 bits
+        apart on hard-edged content. Doing it ourselves means Chrome, Safari and Firefox agree.
+      </p>
+      <h3>3 · One signal decides, the other only suggests</h3>
+      <p>
+        A <button type="button" class="glossary-link" data-term="dhash">perceptual hash</button> asks
+        whether the pixels are arranged the same way. It catches re-encodes, resizes and the
+        sub-pixel jitter of a burst, it costs nothing, and it is the <em>only</em> thing here allowed
+        to set an image aside on its own — at 5 bits it produced zero false matches across all
+        12,403 pairs of a 158-image library of genuinely distinct photographs.
+      </p>
+      <p>
+        An <button type="button" class="glossary-link" data-term="embedding">embedding</button> asks
+        what is <em>in</em> the picture, and it is deliberately given no power to remove anything.
+        The obvious design — threshold the similarity, cluster it, keep one per cluster — was
+        measured and does not work: on those same reference sets, different photographs of one
+        subject score up to 0.99 while a genuine duplicate that has been mirrored scores 0.88. The
+        distributions overlap the wrong way round, so no cutoff exists. Clustering made it worse,
+        collapsing six distinct photographs of one bowl into a single survivor. So the model ranks
+        pairs and a person decides.
+      </p>
+      <h3>4 · The model checks itself before it is trusted</h3>
+      <p>
+        The vision model runs on your machine, and a quantised model can be broken in a way that is
+        completely silent — right shape, plausible numbers, every image similar to every other one.
+        That is not hypothetical: the smallest published build of this exact model scores 0.09
+        against its own full-precision output. So at startup Loraprep embeds a fixed synthetic image
+        and compares the result against a reference committed to its source. Below 0.985 the backend
+        is refused, and the log says so.
+      </p>
+      <h3>5 · The keeper is chosen on two signals, not one</h3>
+      <p>
+        Sharpness alone gets this wrong, and it is worth knowing why.
+        <button type="button" class="glossary-link" data-term="laplacian">Variance of the Laplacian</button>
+        measures high-frequency energy — and JPEG blocking <em>is</em> high-frequency energy, so
+        across three copies of one photograph saved at quality 92, 82 and 76 the measure rises as
+        the file gets worse. A sharpest-wins rule keeps the most damaged copy every time.
+      </p>
+      <p>
+        So each signal is used where it is trustworthy. Sharpness decides what is genuinely
+        <em>in focus</em>, which it settles convincingly — a smeared or downscaled frame scores a
+        tenth of its sharp sibling. Among the frames that are in focus, the one with the most bytes
+        per pixel wins, because the least-compressed file is the better training image. Two frames
+        off the same camera at the same quality land in the same bracket and are decided on
+        sharpness, which is what you want for a real burst. Click any other image to override it.
+      </p>
+      <h3>6 · You leave with a training set, not a verdict</h3>
+      <p>
+        A ZIP laid out for <code>kohya_ss</code> (the numbered concept folder, one
+        <code>.txt</code> caption per image, and a <code>dataset.toml</code> for the config path),
+        <code>metadata.jsonl</code> for Hugging Face <code>imagefolder</code> and diffusers,
+        <code>dedup-report.csv</code> naming every image you supplied and what happened to it, and
+        optionally the raw vectors so you can re-cluster later without doing this again.
+      </p>
+    </template>
+
+    <template id="tpl-privacy">
+      <h3>Protected</h3>
+      <ul>
+        <li>
+          Every image is decoded, measured, embedded and packaged inside this browser tab. There is
+          no endpoint in this application that receives a photograph.
+        </li>
+        <li>
+          This matters more here than in most tools. A LoRA set is faces, a client's unreleased
+          photography, a product that has not shipped, or someone's child. The alternative on offer
+          is renting a cloud GPU and uploading all of it to run a Python script.
+        </li>
+        <li>
+          The vision model runs on your machine. There is no inference API, no account and no
+          per-image cost.
+        </li>
+        <li>No cookies, no fingerprinting, no third-party fonts, no telemetry about your images.</li>
+        <li>
+          One thing persists between visits and it is named here: <code>loraprep.theme</code>. Never
+          your images, never your file paths.
+        </li>
+      </ul>
+
+      <h3>Not protected</h3>
+      <ul>
+        <li>
+          <strong>The model is downloaded from Hugging Face the first time you use it</strong> — one
+          anonymous GET of a public file, about 22 MB, pinned to a fixed revision and logged in the
+          event drawer as it happens. Hugging Face sees your IP address and that you asked for that
+          file, exactly as it would if you clicked the link yourself. It does not see anything about
+          your images, because nothing about your images is in that request. After the first run it
+          is cached and the tool works offline.
+        </li>
+        <li>
+          <strong>The exported ZIP contains your original image bytes unmodified</strong>, including
+          whatever EXIF they carry — GPS coordinates, camera serial numbers, timestamps. Loraprep
+          does not strip metadata and does not pretend to; if you are publishing a dataset, run it
+          through a metadata scrubber afterwards.
+        </li>
+        <li>
+          <code>dedup-report.csv</code> and <code>metadata.jsonl</code> contain your original file
+          paths, which frequently name people, clients and projects.
+        </li>
+        <li>GitHub Pages logs the initial page load, as any host would.</li>
+      </ul>
+
+      <h3>Trust surface</h3>
+      <ul>
+        <li>The static bundle served by GitHub Pages, and the TLS chain to it.</li>
+        <li>
+          The model file on Hugging Face, pinned to an immutable commit rather than a branch — so the
+          weights cannot be swapped after the fact — and checked at startup against a reference
+          embedding committed to this repository.
+        </li>
+        <li>
+          The ONNX Runtime WebAssembly binaries are served from
+          <strong>this origin</strong>, not from a CDN. The library's default is to fetch them from
+          <code>cdn.jsdelivr.net</code>; Loraprep overrides that, which is why the policy in the page
+          header does not name a CDN and why the tool still works with the network off.
+        </li>
+        <li>
+          A Cloudflare Web Analytics beacon records anonymous page views — no cookies, no
+          fingerprinting, no cross-site tracking; your files and data are never sent to it.
+        </li>
+        <li>
+          Feedback you choose to send is sent to <code>feedback.benrichardson.dev</code>. Nothing is
+          sent unless you open the feedback form and press Send; your files and data never are.
+        </li>
+        <li>
+          <code>frame-ancestors</code> is ignored in a <code>&lt;meta&gt;</code> policy and GitHub
+          Pages cannot set headers, so Loraprep makes no anti-framing claim.
+        </li>
+      </ul>
+    </template>
+
+    <template id="tpl-limits">
+      <h3>What the fingerprint cannot see</h3>
+      <p>
+        These are measured, on a real 2000×1500 photograph, as
+        <button type="button" class="glossary-link" data-term="hamming">bit distances</button> from
+        the original. An unrelated photograph sits at about 31.
+      </p>
+      <ul>
+        <li>
+          <strong>A mirror flip is 30 bits. A 90° rotation is 31.</strong> Both are statistically
+          indistinguishable from a completely unrelated image, so a flipped copy of a photo will
+          never be detected as a duplicate. This is not a tuning problem; it is what the method is.
+        </li>
+        <li>
+          <strong>Crops go quickly.</strong> 2% off each edge is 3 bits and is caught. 5% is 14 bits
+          and is not, at any sane setting. 10% is 26.
+        </li>
+        <li>
+          Re-encodes and resizes are free: a JPEG at quality 40 is 1 bit, a downscale to a quarter
+          size is 1 bit, a 6-pixel blur is 1 bit.
+        </li>
+        <li>
+          Above about 14 bits, chance collisions start to dominate: at 2,000 images the expected
+          number of unrelated pairs that collide is 0.02 at 10 bits, 7 at 14, and 77 at 16. The
+          slider warns you when you cross into that.
+        </li>
+      </ul>
+
+      <h3>What the sharpness number is not</h3>
+      <ul>
+        <li>
+          It is not a blur verdict. The
+          <button type="button" class="glossary-link" data-term="laplacian">variance of the Laplacian</button>
+          scales with resolution and with how much fine detail a scene happens to contain, so a sharp
+          photograph of a clear sky scores below a badly focused photograph of a brick wall. Any
+          fixed "below N is blurry" threshold is wrong on somebody's dataset.
+        </li>
+        <li>
+          <strong>It also rises as JPEG quality falls</strong>, because blocking artefacts are
+          high-frequency energy and the measure cannot tell them from detail. On the bundled sample
+          the same photograph at quality 92, 82 and 76 scores 40, 53 and 73. A pre-filter before the
+          Laplacian was tried and does not fix it — blocking is structural, not noise.
+        </li>
+        <li>
+          So Loraprep uses it only to decide what is <em>in focus</em>, relative to the best frame in
+          the same group, and then picks the least-compressed of those. That is why the sharpness
+          shown under a thumbnail is not the whole story of why a frame won.
+        </li>
+        <li>
+          The single case where sharpness is used absolutely — a frame with no group at all and
+          essentially no edge energy anywhere — is set very low deliberately, and catches a smeared
+          pan or a lens cap rather than a merely soft shot.
+        </li>
+      </ul>
+
+      <h3>Why the vision model is not allowed to delete anything</h3>
+      <p>
+        This is the most important design decision in the tool, and it was made by measurement.
+        Using MobileCLIP-S0 on <code>google/dreambooth</code> — the canonical LoRA subject set, 158
+        hand-curated photographs containing no duplicates at all:
+      </p>
+      <ul>
+        <li>
+          Different photographs of the <em>same subject</em>, which must be kept: median similarity
+          0.80, 99th percentile 0.97, maximum <strong>0.9916</strong>.
+        </li>
+        <li>
+          Genuine duplicates made from those photographs, worst case per transform: 2× upscale 0.98,
+          re-encode 0.96, 10% crop 0.93, half-size 0.92, <strong>mirror flip 0.88</strong>, 5°
+          rotation 0.86, greyscale 0.86, watermark 0.73.
+        </li>
+        <li>
+          The two overlap almost entirely, and in the wrong direction. At a 0.90 cutoff it misses
+          flips, rotations, greyscale, crops and watermarks <em>and</em> falsely condemns 49 of 342
+          same-subject pairs. At 0.98 it catches one of thirteen duplicate families — the one the
+          fingerprint already finds at a distance of 1 bit.
+        </li>
+        <li>
+          Clustering those scores is worse still. At 0.90, single-linkage collapsed six visually
+          distinct photographs of one bowl into a single survivor, through a chain containing a pair
+          scoring 0.809 — nine hundredths <em>below</em> the threshold that formed the cluster. 35 of
+          158 hand-curated images would have gone.
+        </li>
+      </ul>
+      <p>
+        So the model ranks pairs for a human to look at, and never sets anything aside itself. If you
+        have seen a tool that clusters CLIP embeddings and deletes the extras, these are the numbers
+        it is not showing you.
+      </p>
+
+      <h3>How the duplicate groups can still be wrong</h3>
+      <ul>
+        <li>
+          Grouping on the fingerprint is
+          <button type="button" class="glossary-link" data-term="single-linkage">single-linkage</button>:
+          if A matches B and B matches C, all three end up together even if A and C do not match. The
+          risk is far smaller here than on similarity scores because the threshold is tight, but every
+          group is shown before anything is exported.
+        </li>
+        <li>
+          Two genuinely different photographs of the same flat sky can collide on the fingerprint.
+          Low-texture images are where this method is weakest.
+        </li>
+      </ul>
+
+      <h3>Machine limits</h3>
+      <ul>
+        <li>
+          <strong>GitHub Pages cannot make this page cross-origin isolated</strong>, which means no
+          SharedArrayBuffer, which means ONNX Runtime runs the model on exactly one thread. Measured
+          on an M3 Pro at 256×256, that is about 7 images a second. Where
+          <button type="button" class="glossary-link" data-term="webgpu">WebGPU</button> is available
+          and passes the self-check it is used instead and is considerably faster.
+        </li>
+        <li>
+          <strong>The stated ceiling is 2,000 images.</strong> Not a hard limit — the tool will let
+          you go past it — but decoding thousands of full-resolution photographs is the likeliest way
+          to have a phone discard the tab, and it is the point past which the honest advice is to
+          work in batches.
+        </li>
+        <li>
+          <strong>HEIC is not readable by any browser.</strong> Not Safari, despite the platform
+          having a decoder. HEIC files are counted and named rather than silently ignored; convert
+          them first.
+        </li>
+        <li>
+          <strong>The archive cannot exceed about 3.9 GB or 65,000 files.</strong> The ZIP writer
+          does not implement ZIP64, and past those points it would write a silently corrupt archive
+          rather than fail — so Loraprep checks first and refuses with an explanation.
+        </li>
+        <li>
+          Firefox and Safari have no save-file picker, so on those browsers the archive is built in
+          memory before it downloads. Chrome documents its blob ceiling as 2 GB on desktop but
+          roughly a hundredth of physical memory on Android.
+        </li>
+        <li>A backgrounded tab is a paused run, and there is no resume — the run restarts.</li>
+      </ul>
+
+      <h3>The sentence that matters most</h3>
+      <p>
+        <strong>Loraprep never deletes anything.</strong> It decides what goes into an export. Your
+        originals stay exactly where they are, and every image you gave it is accounted for in
+        <code>dedup-report.csv</code> with the reason and the file it was judged against.
+      </p>
+    </template>
+
+    <template id="tpl-about">
+      <p>
+        <strong>Loraprep</strong> turns a folder of photographs into a training set: near-identical
+        frames grouped, the sharpest kept, and the result laid out for the trainers people actually
+        use. It runs entirely in your browser.
+      </p>
+      <p>
+        It exists because the alternative is renting a cloud GPU to run a Python script you did not
+        write, on photographs you would rather not upload — and because the dull, mechanical part of
+        preparing a LoRA set is most of the work and none of the fun.
+      </p>
+      <p>
+        The vision model is
+        <a href="https://huggingface.co/Xenova/mobileclip_s0" target="_blank" rel="noopener"
+          >MobileCLIP-S0</a
+        >
+        (Apple ML Research), converted to ONNX by Xenova and run through
+        <a href="https://github.com/huggingface/transformers.js" target="_blank" rel="noopener"
+          >transformers.js</a
+        >. ZIP reading and writing use
+        <a href="https://github.com/101arrowz/fflate" target="_blank" rel="noopener">fflate</a>.
+        Everything else — the perceptual hash, the sharpness measure, the grouping, the header
+        parser, the dataset layout and the report writer — is first-party and unit-tested.
+      </p>
+      <p>
+        Built by <a href="https://benrichardson.dev/" target="_blank" rel="noopener">Ben Richardson</a>.
+        More tools and sites at
+        <a href="https://lab.benrichardson.dev" target="_blank" rel="noopener">lab.benrichardson.dev</a>.
+        Source at
+        <a href="https://github.com/ben-gy/loraprep" target="_blank" rel="noopener">github.com/ben-gy/loraprep</a>.
+      </p>
+    </template>
+
+    <template id="tpl-keys">
+      <p>Nothing here is destructive — every keeper choice can be changed again.</p>
+      <dl class="keymap">
+        <dt><kbd>L</kbd></dt>
+        <dd>Open the event log</dd>
+        <dt><kbd>E</kbd></dt>
+        <dd>Go to the export</dd>
+        <dt><kbd>Enter</kbd></dt>
+        <dd>Run the primary action on this step</dd>
+        <dt><kbd>Esc</kbd></dt>
+        <dd>Close whatever is open</dd>
+        <dt><kbd>?</kbd></dt>
+        <dd>This help</dd>
+      </dl>
+    </template>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
